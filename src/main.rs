@@ -3,17 +3,46 @@ use bevy::{
     window::{PresentMode, WindowResolution},
 };
 
+mod components;
+mod constants;
+mod resources;
+mod scenes;
+mod systems;
+
+use crate::{
+    resources::{
+        common_assets::CommonAssets,
+        map::{MapInfo, TileInfo},
+    },
+    scenes::game_scene::*,
+    systems::map_system::tilemap_setup,
+};
+
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Shelled".into(),
-                resolution: WindowResolution::new(800, 600),
+                resolution: WindowResolution::new(960, 512),
                 present_mode: PresentMode::Fifo,
                 resizable: false,
                 ..Default::default()
             }),
             ..Default::default()
         }))
+        .add_systems(Startup, (game_scene, tilemap_setup.after(game_scene)))
+        .insert_resource({
+            let mut map_data = MapInfo::new(UVec2::new(60, 32));
+            for i in 0..10 {
+                map_data.set_tile(
+                    UVec2::new(i + 25, 15),
+                    TileInfo {
+                        atlas_tile: UVec2::new(1, 0),
+                    },
+                );
+            }
+            map_data
+        })
+        .insert_resource(CommonAssets { tileset: None })
         .run();
 }
