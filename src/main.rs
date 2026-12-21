@@ -35,7 +35,7 @@ fn main() {
             let mut map_data = MapInfo::new(UVec2::new(60, 32));
             for i in 0..10 {
                 map_data.set_tile(
-                    UVec2::new(i + 25, 15),
+                    IVec2::new(i + 25, 15),
                     TileInfo {
                         atlas_tile: UVec2::new(1, 0),
                     },
