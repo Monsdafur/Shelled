@@ -76,7 +76,7 @@ impl MapInfo {
         }
         surface.offset += def.offset;
 
-        let move_dir = if def.offset < 0.0 { -1 } else { 1 };
+        let move_dir = if def.offset.is_sign_positive() { 1 } else { -1 };
         let mut limit = def.limit as i32;
         let half_tile_offset = (TILE_SIZE / 2) as f32;
 
@@ -256,11 +256,11 @@ mod test {
 
         assert_eq!(surface.tile, IVec2::new(1, 2));
         assert_eq!(surface.down, IVec2::new(1, 0));
-        assert!(surface.offset < 0.001);
+        assert!(surface.offset.abs() < 0.001);
 
         assert_eq!(surface_reverse.tile, IVec2::new(1, 2));
         assert_eq!(surface_reverse.down, IVec2::new(-1, 0));
-        assert!(surface_reverse.offset < 0.001);
+        assert!(surface_reverse.offset.abs() < 0.001);
     }
 
     #[test]
@@ -307,11 +307,11 @@ mod test {
 
         assert_eq!(surface.tile, IVec2::new(2, 2));
         assert_eq!(surface.down, IVec2::new(0, -1));
-        assert!(surface.offset < 0.001);
+        assert!(surface.offset.abs() < 0.001);
 
         assert_eq!(surface_reverse.tile, IVec2::new(0, 2));
         assert_eq!(surface_reverse.down, IVec2::new(0, -1));
-        assert!(surface_reverse.offset < 0.001);
+        assert!(surface_reverse.offset.abs() < 0.001);
     }
 
     #[test]
@@ -346,10 +346,10 @@ mod test {
 
         assert_eq!(surface.tile, IVec2::new(2, 1));
         assert_eq!(surface.down, IVec2::new(-1, 0));
-        assert!(surface.offset < 0.001);
+        assert!(surface.offset.abs() < 0.001);
 
         assert_eq!(surface_reverse.tile, IVec2::new(0, 1));
         assert_eq!(surface_reverse.down, IVec2::new(1, 0));
-        assert!(surface_reverse.offset < 0.001);
+        assert!(surface_reverse.offset.abs() < 0.001);
     }
 }
