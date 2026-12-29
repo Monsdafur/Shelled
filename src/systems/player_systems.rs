@@ -103,22 +103,24 @@ pub fn player_controller_system(
     mut player_query: Query<&mut PlayerController>,
 ) {
     for mut player in &mut player_query {
+        let mut direction: i32 = 0;
         if button_input.pressed(KeyCode::ArrowLeft) {
-            player.surface = map_info.calculate_surface(SurfaceCalculateDef {
-                surface: player.surface.clone(),
-                offset: -player.speed * time.delta_secs(),
-                limit: 4,
-            });
-            player.current_direction = -1;
+            direction -= 1;
         }
 
         if button_input.pressed(KeyCode::ArrowRight) {
-            player.surface = map_info.calculate_surface(SurfaceCalculateDef {
-                surface: player.surface.clone(),
-                offset: player.speed * time.delta_secs(),
-                limit: 4,
-            });
-            player.current_direction = 1;
+            direction += 1;
         }
+        player.current_direction = if direction != 0 {
+            direction
+        } else {
+            player.current_direction
+        };
+
+        player.surface = map_info.calculate_surface(SurfaceCalculateDef {
+            surface: player.surface.clone(),
+            offset: player.speed * time.delta_secs() * direction as f32,
+            limit: 4,
+        });
     }
 }
