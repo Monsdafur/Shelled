@@ -57,8 +57,7 @@ pub fn player_controller_system(
         if button_input.pressed(KeyCode::ArrowLeft) {
             player.surface = map_info.calculate_surface(SurfaceCalculateDef {
                 surface: player.surface.clone(),
-                offset: player.speed * time.delta_secs(),
-                reverse: true,
+                offset: -player.speed * time.delta_secs(),
                 limit: 4,
             });
         }
@@ -67,7 +66,6 @@ pub fn player_controller_system(
             player.surface = map_info.calculate_surface(SurfaceCalculateDef {
                 surface: player.surface.clone(),
                 offset: player.speed * time.delta_secs(),
-                reverse: false,
                 limit: 4,
             });
         }
