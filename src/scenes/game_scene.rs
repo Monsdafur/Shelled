@@ -47,6 +47,7 @@ pub fn game_scene(
     // Spawn main camera
     commands.spawn((
         Camera2d,
+        Msaa::Off,
         Camera {
             order: -1,
             clear_color: ClearColorConfig::Custom(Color::srgb_u8(15, 15, 15)),
@@ -59,6 +60,7 @@ pub fn game_scene(
     // Spawn final camera
     commands.spawn((
         Camera2d,
+        Msaa::Off,
         Camera {
             order: 0,
             clear_color: ClearColorConfig::Custom(Color::srgb_u8(0, 0, 0)),
