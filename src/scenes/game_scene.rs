@@ -86,7 +86,7 @@ pub fn game_scene(
     spawn_player(
         commands,
         &PlayerDef {
-            tile: IVec2::new(0, 0),
+            tile: IVec2::new(27, 16),
         },
     );
 }

@@ -1,8 +1,11 @@
 use bevy::prelude::*;
 
+use crate::resources::map::*;
+
 #[derive(Component)]
 pub struct PlayerController {
-    pub tile: IVec2,
+    pub surface: Surface,
+    pub speed: f32,
 }
 
 #[derive(Component)]

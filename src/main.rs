@@ -11,15 +11,9 @@ mod scenes;
 mod systems;
 
 use crate::{
-    resources::{
-        common_assets::CommonAssets,
-        map::{MapChunkLayers, MapInfo, TileInfo},
-    },
+    resources::{common_assets::CommonAssets, map::*},
     scenes::game_scene::*,
-    systems::{
-        map_system::tilemap_setup, player_systems::player_gizmos_config_system,
-        player_systems::player_gizmos_system,
-    },
+    systems::{map_system::*, player_systems::*},
 };
 
 fn main() {
@@ -38,7 +32,8 @@ fn main() {
         .add_systems(
             Update,
             (
-                player_gizmos_config_system,
+                player_controller_system,
+                player_gizmos_config_system.after(player_controller_system),
                 player_gizmos_system.after(player_gizmos_config_system),
             ),
         )
@@ -47,6 +42,22 @@ fn main() {
             for i in 0..10 {
                 map_data.set_tile(
                     IVec2::new(i + 25, 15),
+                    TileInfo {
+                        atlas_tile: UVec2::new(1, 0),
+                    },
+                );
+            }
+            for i in 0..2 {
+                map_data.set_tile(
+                    IVec2::new(i + 35, 15),
+                    TileInfo {
+                        atlas_tile: UVec2::new(1, 1),
+                    },
+                );
+            }
+            for i in 0..2 {
+                map_data.set_tile(
+                    IVec2::new(i + 35, 16),
                     TileInfo {
                         atlas_tile: UVec2::new(1, 0),
                     },

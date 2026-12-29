@@ -8,7 +8,7 @@ pub enum TileCheckResult {
     OutOfBounds,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone)]
 pub struct Surface {
     pub tile: IVec2,
     pub down: IVec2,
