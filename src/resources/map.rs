@@ -90,7 +90,6 @@ impl MapInfo {
             match self.check_tile(surface.tile, forward) {
                 // Wall tile ahead proceed to latch onto the wall
                 TileCheckResult::Solid => {
-                    println!("Wall");
                     surface.offset -= TILE_SIZE as f32 * move_dir as f32;
                     surface.down = forward;
                 }
@@ -102,14 +101,12 @@ impl MapInfo {
                     match self.check_tile(surface.tile, forward_down) {
                         // Floor ahead keeps moving along the original direction
                         TileCheckResult::Solid => {
-                            println!("Flat");
                             surface.offset -= TILE_SIZE as f32 * move_dir as f32;
                             surface.tile += forward;
                         }
 
                         // No floor proceed to latch onto the below wall
                         TileCheckResult::Empty => {
-                            println!("Cliff");
                             surface.offset -= TILE_SIZE as f32 * move_dir as f32;
                             surface.tile += forward_down;
                             surface.down = -forward;
@@ -117,7 +114,6 @@ impl MapInfo {
 
                         // Out of bounds clamp the offset to -TILE_SIZE / 2 to TILE_SIZE / 2 range
                         TileCheckResult::OutOfBounds => {
-                            println!("Out of bounds");
                             surface.offset =
                                 surface.offset.clamp(-half_tile_offset, half_tile_offset);
                         }
@@ -126,7 +122,6 @@ impl MapInfo {
 
                 // Out of bounds clamp the offset to -TILE_SIZE / 2 to TILE_SIZE / 2 range
                 TileCheckResult::OutOfBounds => {
-                    println!("Out of bounds");
                     surface.offset = surface.offset.clamp(-half_tile_offset, half_tile_offset);
                 }
             }
