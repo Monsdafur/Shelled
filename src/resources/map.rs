@@ -37,6 +37,12 @@ pub struct MapInfo {
     pub tiles: Vec<Option<TileInfo>>,
 }
 
+// Graphics representation of tilemap
+#[derive(Resource)]
+pub struct MapChunkLayers {
+    pub solid_layer: Option<Entity>,
+}
+
 impl MapInfo {
     pub fn new(dimension: UVec2) -> Self {
         Self {

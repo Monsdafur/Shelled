@@ -9,6 +9,7 @@ pub fn tilemap_setup(
     mut commands: Commands,
     common_assets: Res<CommonAssets>,
     map_info: Res<MapInfo>,
+    mut map_chunk_layers: ResMut<MapChunkLayers>,
 ) {
     let mut tile_data: Vec<Option<TileData>> =
         vec![None; map_info.dimension.element_product() as usize];
@@ -25,15 +26,19 @@ pub fn tilemap_setup(
     }
 
     if let Some(tileset) = common_assets.tileset.as_ref() {
-        let _ = commands.spawn((
-            TilemapChunk {
-                chunk_size: map_info.dimension,
-                tile_display_size: UVec2::splat(TILE_SIZE),
-                tileset: tileset.clone().into(),
-                ..Default::default()
-            },
-            TilemapChunkTileData(tile_data),
-            RenderLayers::layer(1),
-        ));
+        map_chunk_layers.solid_layer = Some(
+            commands
+                .spawn((
+                    TilemapChunk {
+                        chunk_size: map_info.dimension,
+                        tile_display_size: UVec2::splat(TILE_SIZE),
+                        tileset: tileset.clone().into(),
+                        ..Default::default()
+                    },
+                    TilemapChunkTileData(tile_data),
+                    RenderLayers::layer(1),
+                ))
+                .id(),
+        );
     }
 }

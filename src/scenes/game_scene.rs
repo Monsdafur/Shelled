@@ -8,6 +8,8 @@ use bevy::{
 use crate::resources::common_assets::*;
 use crate::resources::render_resources::*;
 
+use crate::entities::player::*;
+
 fn create_final_render_image(
     mut image_assets: ResMut<Assets<Image>>,
     dimension: UVec2,
@@ -79,4 +81,12 @@ pub fn game_scene(
     commands.insert_resource(RenderResources {
         final_image: final_image.clone().into(),
     });
+
+    // Spawn player
+    spawn_player(
+        commands,
+        &PlayerDef {
+            tile: IVec2::new(0, 0),
+        },
+    );
 }
