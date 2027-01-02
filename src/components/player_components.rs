@@ -2,7 +2,12 @@ use bevy::prelude::*;
 
 use crate::resources::map::*;
 
-pub enum PlayerControlMode {}
+#[derive(PartialEq)]
+pub enum PlayerState {
+    Moving,
+    Extending,
+    Retracting,
+}
 
 #[derive(Component)]
 pub struct PlayerController {
@@ -22,13 +27,12 @@ pub struct PlayerController {
     pub head_length: f32,
     // Visual length extending backward from the shell
     pub tail_length: f32,
-    // Current movement direction to determine head and tail rendering direction
-    pub current_direction: i32,
 }
 
 #[derive(Component)]
-pub struct PlayerState {
-    pub extending: bool,
+pub struct PlayerData {
+    pub state: PlayerState,
+    pub current_direction: i32,
     pub extend_timer: Timer,
 }
 

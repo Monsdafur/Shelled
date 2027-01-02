@@ -26,10 +26,10 @@ pub fn spawn_player(mut commands: Commands, def: &PlayerDef) {
             current_extend: 0.0,
             head_length: 12.0,
             tail_length: 6.0,
-            current_direction: 1,
         },
-        PlayerState {
-            extending: false,
+        PlayerData {
+            state: PlayerState::Moving,
+            current_direction: 1,
             extend_timer: Timer::new(Duration::from_secs_f32(def.extend_time), TimerMode::Once),
         },
         PlayerGizmos {
