@@ -9,6 +9,7 @@ mod entities;
 mod resources;
 mod scenes;
 mod systems;
+mod utilities;
 
 use crate::{
     resources::{common_assets::CommonAssets, map::*},
