@@ -1,6 +1,9 @@
 use bevy::{camera::visibility::RenderLayers, prelude::*, sprite_render::TilemapChunk};
 
-use crate::{components::player_components::*, constants::constants::*, resources::map::*};
+use crate::{
+    components::player_components::*, constants::constants::*, resources::map::*,
+    utilities::utilities::ease_out,
+};
 
 fn draw_at_surface(
     gizmos: &mut Gizmos,
@@ -34,7 +37,7 @@ pub fn player_gizmos_config_system(mut gizmos_store: ResMut<GizmoConfigStore>) {
 pub fn player_gizmos_system(
     mut gizmos: Gizmos,
     map_info: Res<MapInfo>,
-    player_query: Query<(&PlayerGizmos, &PlayerController)>,
+    player_query: Query<(&PlayerGizmos, &PlayerController, &PlayerState)>,
     tilemap_chunk_query: Query<(&TilemapChunk, &GlobalTransform)>,
     map_chunk_layers: Res<MapChunkLayers>,
 ) {
@@ -53,7 +56,7 @@ pub fn player_gizmos_system(
     };
 
     for player in &player_query {
-        let (player_gizmos, player_controller) = player;
+        let (player_gizmos, player_controller, player_state) = player;
         // Draw player shell
         draw_at_surface(
             &mut gizmos,
@@ -67,7 +70,9 @@ pub fn player_gizmos_system(
         // Draw player head
         let head_surface = map_info.calculate_surface(SurfaceCalculateDef {
             surface: player_controller.surface,
-            offset: player_controller.head_length * player_controller.current_direction as f32,
+            offset: (player_controller.head_length + player_controller.current_extend)
+                * player_controller.current_direction as f32,
+            ignore_ground: player_state.extending,
             limit: 4,
         });
         draw_at_surface(
@@ -83,6 +88,7 @@ pub fn player_gizmos_system(
         let tail_surface = map_info.calculate_surface(SurfaceCalculateDef {
             surface: player_controller.surface,
             offset: -player_controller.tail_length * player_controller.current_direction as f32,
+            ignore_ground: false,
             limit: 4,
         });
         draw_at_surface(
@@ -100,27 +106,57 @@ pub fn player_controller_system(
     time: Res<Time>,
     button_input: Res<ButtonInput<KeyCode>>,
     map_info: Res<MapInfo>,
-    mut player_query: Query<&mut PlayerController>,
+    mut player_query: Query<(&mut PlayerController, &mut PlayerState)>,
 ) {
-    for mut player in &mut player_query {
-        let mut direction: i32 = 0;
-        if button_input.pressed(KeyCode::ArrowLeft) {
-            direction -= 1;
+    for (mut controller, mut state) in &mut player_query {
+        if !state.extending {
+            let mut direction: i32 = 0;
+            // Movement controls
+            if button_input.pressed(KeyCode::ArrowLeft) {
+                direction -= 1;
+            }
+            if button_input.pressed(KeyCode::ArrowRight) {
+                direction += 1;
+            }
+            controller.current_direction = if direction != 0 {
+                direction
+            } else {
+                controller.current_direction
+            };
+            controller.surface = map_info.calculate_surface(SurfaceCalculateDef {
+                surface: controller.surface.clone(),
+                offset: controller.speed * time.delta_secs() * direction as f32,
+                ignore_ground: false,
+                limit: 4,
+            });
         }
 
-        if button_input.pressed(KeyCode::ArrowRight) {
-            direction += 1;
+        // Latch and extent controls
+        if button_input.just_pressed(KeyCode::Space) {
+            state.extending = true;
+            state.extend_timer.reset();
+            controller.previous_extent = controller.current_extend;
         }
-        player.current_direction = if direction != 0 {
-            direction
+        if button_input.just_released(KeyCode::Space) {
+            state.extending = false;
+            state.extend_timer.reset();
+            controller.previous_extent = controller.current_extend;
+        }
+
+        if state.extending {
+            state.extend_timer.tick(time.delta());
+            let p = state.extend_timer.elapsed_secs() / controller.extension_time;
+            controller.current_extend = controller
+                .previous_extent
+                .lerp(controller.extension_limit, ease_out(p));
         } else {
-            player.current_direction
-        };
+            state.extend_timer.tick(time.delta());
+            let p = state.extend_timer.elapsed_secs() / controller.extension_time;
+            controller.current_extend = controller.previous_extent.lerp(0.0, ease_out(p));
+        }
 
-        player.surface = map_info.calculate_surface(SurfaceCalculateDef {
-            surface: player.surface.clone(),
-            offset: player.speed * time.delta_secs() * direction as f32,
-            limit: 4,
-        });
+        controller.current_extend = controller
+            .current_extend
+            .clamp(0.0, controller.extension_limit);
     }
 }

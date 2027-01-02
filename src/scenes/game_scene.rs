@@ -89,6 +89,7 @@ pub fn game_scene(
         commands,
         &PlayerDef {
             tile: IVec2::new(27, 16),
+            extend_time: 2.0,
         },
     );
 }

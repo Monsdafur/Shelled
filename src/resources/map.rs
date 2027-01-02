@@ -20,6 +20,7 @@ pub struct SurfaceCalculateDef {
     pub surface: Surface,
     // How far to travel along the surface
     pub offset: f32,
+    pub ignore_ground: bool,
     // Break limit to avoid infinite loop
     pub limit: u32,
 }
@@ -107,9 +108,14 @@ impl MapInfo {
 
                         // No floor proceed to latch onto the below wall
                         TileCheckResult::Empty => {
-                            surface.offset -= TILE_SIZE as f32 * move_dir as f32;
-                            surface.tile += forward_down;
-                            surface.down = -forward;
+                            if def.ignore_ground {
+                                surface.offset -= TILE_SIZE as f32 * move_dir as f32;
+                                surface.tile += forward;
+                            } else {
+                                surface.offset -= TILE_SIZE as f32 * move_dir as f32;
+                                surface.tile += forward_down;
+                                surface.down = -forward;
+                            }
                         }
 
                         // Out of bounds clamp the offset to -TILE_SIZE / 2 to TILE_SIZE / 2 range
@@ -241,6 +247,7 @@ mod test {
                 offset: 0.0,
             },
             offset: 8.0,
+            ignore_ground: false,
             limit: 4,
         });
 
@@ -251,6 +258,7 @@ mod test {
                 offset: 0.0,
             },
             offset: -8.0,
+            ignore_ground: false,
             limit: 4,
         });
 
@@ -292,6 +300,7 @@ mod test {
                 offset: 0.0,
             },
             offset: 8.0,
+            ignore_ground: false,
             limit: 4,
         });
 
@@ -302,6 +311,7 @@ mod test {
                 offset: 0.0,
             },
             offset: -8.0,
+            ignore_ground: false,
             limit: 4,
         });
 
@@ -331,6 +341,7 @@ mod test {
                 offset: 0.0,
             },
             offset: 8.0,
+            ignore_ground: false,
             limit: 4,
         });
 
@@ -341,6 +352,7 @@ mod test {
                 offset: 0.0,
             },
             offset: -8.0,
+            ignore_ground: false,
             limit: 4,
         });
 
