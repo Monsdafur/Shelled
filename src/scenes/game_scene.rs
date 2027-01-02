@@ -8,6 +8,8 @@ use bevy::{
 use crate::resources::common_assets::*;
 use crate::resources::render_resources::*;
 
+use crate::entities::player::*;
+
 fn create_final_render_image(
     mut image_assets: ResMut<Assets<Image>>,
     dimension: UVec2,
@@ -45,6 +47,7 @@ pub fn game_scene(
     // Spawn main camera
     commands.spawn((
         Camera2d,
+        Msaa::Off,
         Camera {
             order: -1,
             clear_color: ClearColorConfig::Custom(Color::srgb_u8(15, 15, 15)),
@@ -57,6 +60,7 @@ pub fn game_scene(
     // Spawn final camera
     commands.spawn((
         Camera2d,
+        Msaa::Off,
         Camera {
             order: 0,
             clear_color: ClearColorConfig::Custom(Color::srgb_u8(0, 0, 0)),
@@ -79,4 +83,12 @@ pub fn game_scene(
     commands.insert_resource(RenderResources {
         final_image: final_image.clone().into(),
     });
+
+    // Spawn player
+    spawn_player(
+        commands,
+        &PlayerDef {
+            tile: IVec2::new(27, 16),
+        },
+    );
 }

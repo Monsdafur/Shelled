@@ -8,7 +8,7 @@ pub enum TileCheckResult {
     OutOfBounds,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone)]
 pub struct Surface {
     pub tile: IVec2,
     pub down: IVec2,
@@ -20,8 +20,6 @@ pub struct SurfaceCalculateDef {
     pub surface: Surface,
     // How far to travel along the surface
     pub offset: f32,
-    // Going backward or forward along the surface
-    pub reverse: bool,
     // Break limit to avoid infinite loop
     pub limit: u32,
 }
@@ -35,6 +33,12 @@ pub struct TileInfo {
 pub struct MapInfo {
     pub dimension: UVec2,
     pub tiles: Vec<Option<TileInfo>>,
+}
+
+// Graphics representation of tilemap
+#[derive(Resource)]
+pub struct MapChunkLayers {
+    pub solid_layer: Option<Entity>,
 }
 
 impl MapInfo {
@@ -67,12 +71,12 @@ impl MapInfo {
 
     pub fn calculate_surface(&self, def: SurfaceCalculateDef) -> Surface {
         let mut surface = def.surface;
-        surface.offset += def.offset;
-        if def.offset <= 0.0 {
+        if def.offset == 0.0 {
             return surface;
         }
+        surface.offset += def.offset;
 
-        let move_dir = if def.reverse { -1 } else { 1 };
+        let move_dir = if def.offset.is_sign_positive() { 1 } else { -1 };
         let mut limit = def.limit as i32;
         let half_tile_offset = (TILE_SIZE / 2) as f32;
 
@@ -86,8 +90,7 @@ impl MapInfo {
             match self.check_tile(surface.tile, forward) {
                 // Wall tile ahead proceed to latch onto the wall
                 TileCheckResult::Solid => {
-                    println!("Wall");
-                    surface.offset -= TILE_SIZE as f32;
+                    surface.offset -= TILE_SIZE as f32 * move_dir as f32;
                     surface.down = forward;
                 }
 
@@ -98,22 +101,19 @@ impl MapInfo {
                     match self.check_tile(surface.tile, forward_down) {
                         // Floor ahead keeps moving along the original direction
                         TileCheckResult::Solid => {
-                            println!("Flat");
-                            surface.offset -= TILE_SIZE as f32;
+                            surface.offset -= TILE_SIZE as f32 * move_dir as f32;
                             surface.tile += forward;
                         }
 
                         // No floor proceed to latch onto the below wall
                         TileCheckResult::Empty => {
-                            println!("Cliff");
-                            surface.offset -= TILE_SIZE as f32;
+                            surface.offset -= TILE_SIZE as f32 * move_dir as f32;
                             surface.tile += forward_down;
                             surface.down = -forward;
                         }
 
                         // Out of bounds clamp the offset to -TILE_SIZE / 2 to TILE_SIZE / 2 range
                         TileCheckResult::OutOfBounds => {
-                            println!("Out of bounds");
                             surface.offset =
                                 surface.offset.clamp(-half_tile_offset, half_tile_offset);
                         }
@@ -122,7 +122,6 @@ impl MapInfo {
 
                 // Out of bounds clamp the offset to -TILE_SIZE / 2 to TILE_SIZE / 2 range
                 TileCheckResult::OutOfBounds => {
-                    println!("Out of bounds");
                     surface.offset = surface.offset.clamp(-half_tile_offset, half_tile_offset);
                 }
             }
@@ -202,8 +201,20 @@ mod test {
     }
 
     #[test]
-    fn surface_wall_latch_test() {
+    fn surface_wall_test() {
         let mut map = MapInfo::new(UVec2::new(6, 5));
+        map.set_tile(
+            IVec2::new(0, 1),
+            TileInfo {
+                atlas_tile: UVec2::new(0, 0),
+            },
+        );
+        map.set_tile(
+            IVec2::new(0, 2),
+            TileInfo {
+                atlas_tile: UVec2::new(0, 0),
+            },
+        );
         map.set_tile(
             IVec2::new(1, 1),
             TileInfo {
@@ -230,19 +241,115 @@ mod test {
                 offset: 0.0,
             },
             offset: 8.0,
-            reverse: false,
             limit: 4,
         });
 
-        println!("{:?}", surface);
+        let surface_reverse = map.calculate_surface(SurfaceCalculateDef {
+            surface: Surface {
+                tile: IVec2::new(1, 2),
+                down: IVec2::new(0, -1),
+                offset: 0.0,
+            },
+            offset: -8.0,
+            limit: 4,
+        });
+
         assert_eq!(surface.tile, IVec2::new(1, 2));
         assert_eq!(surface.down, IVec2::new(1, 0));
-        assert!(surface.offset < 0.001);
+        assert!(surface.offset.abs() < 0.001);
+
+        assert_eq!(surface_reverse.tile, IVec2::new(1, 2));
+        assert_eq!(surface_reverse.down, IVec2::new(-1, 0));
+        assert!(surface_reverse.offset.abs() < 0.001);
     }
 
     #[test]
-    fn surface_floor_latch_test() {}
+    fn surface_floor_test() {
+        let mut map = MapInfo::new(UVec2::new(6, 5));
+        map.set_tile(
+            IVec2::new(0, 1),
+            TileInfo {
+                atlas_tile: UVec2::new(0, 0),
+            },
+        );
+        map.set_tile(
+            IVec2::new(1, 1),
+            TileInfo {
+                atlas_tile: UVec2::new(0, 0),
+            },
+        );
+        map.set_tile(
+            IVec2::new(2, 1),
+            TileInfo {
+                atlas_tile: UVec2::new(0, 0),
+            },
+        );
+
+        let surface = map.calculate_surface(SurfaceCalculateDef {
+            surface: Surface {
+                tile: IVec2::new(1, 2),
+                down: IVec2::new(0, -1),
+                offset: 0.0,
+            },
+            offset: 8.0,
+            limit: 4,
+        });
+
+        let surface_reverse = map.calculate_surface(SurfaceCalculateDef {
+            surface: Surface {
+                tile: IVec2::new(1, 2),
+                down: IVec2::new(0, -1),
+                offset: 0.0,
+            },
+            offset: -8.0,
+            limit: 4,
+        });
+
+        assert_eq!(surface.tile, IVec2::new(2, 2));
+        assert_eq!(surface.down, IVec2::new(0, -1));
+        assert!(surface.offset.abs() < 0.001);
+
+        assert_eq!(surface_reverse.tile, IVec2::new(0, 2));
+        assert_eq!(surface_reverse.down, IVec2::new(0, -1));
+        assert!(surface_reverse.offset.abs() < 0.001);
+    }
 
     #[test]
-    fn surface_() {}
+    fn surface_cliff_test() {
+        let mut map = MapInfo::new(UVec2::new(6, 5));
+        map.set_tile(
+            IVec2::new(1, 1),
+            TileInfo {
+                atlas_tile: UVec2::new(0, 0),
+            },
+        );
+
+        let surface = map.calculate_surface(SurfaceCalculateDef {
+            surface: Surface {
+                tile: IVec2::new(1, 2),
+                down: IVec2::new(0, -1),
+                offset: 0.0,
+            },
+            offset: 8.0,
+            limit: 4,
+        });
+
+        let surface_reverse = map.calculate_surface(SurfaceCalculateDef {
+            surface: Surface {
+                tile: IVec2::new(1, 2),
+                down: IVec2::new(0, -1),
+                offset: 0.0,
+            },
+            offset: -8.0,
+            limit: 4,
+        });
+
+        assert_eq!(surface.tile, IVec2::new(2, 1));
+        assert_eq!(surface.down, IVec2::new(-1, 0));
+        assert!(surface.offset.abs() < 0.001);
+
+        assert_eq!(surface_reverse.tile, IVec2::new(0, 1));
+        assert_eq!(surface_reverse.down, IVec2::new(1, 0));
+        assert!(surface_reverse.offset.abs() < 0.001);
+    }
 }
